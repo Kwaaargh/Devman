@@ -3,5 +3,6 @@
 .gitattributes
 __pycache__/
 *.md
+!/README.md
 *.py
 !/forecast.py
