@@ -4,4 +4,3 @@
 __pycache__/
 *.md
 !/README.md
-*.py

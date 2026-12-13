@@ -1,0 +1,7 @@
+.venv/
+.vscode/
+.gitattributes
+__pycache__/
+*.md
+!/README.md
+/django-orm-watching-storage-part-1-master-original/
