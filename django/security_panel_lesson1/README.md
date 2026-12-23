@@ -33,12 +33,12 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 
 | Переменная | Что указать |
 |---|---|
-| `ENGINE` | Драйвер Django для PostgreSQL — `django.db.backends.postgresql` |
-| `HOST` | Адрес сервера PostgreSQL |
-| `PORT` | Порт сервера |
-| `NAME` | Имя базы данных |
-| `USER` | Имя пользователя с правом чтения базы |
-| `PASSWORD` | Пароль этого пользователя |
+| `DB_ENGINE` | Драйвер Django для PostgreSQL — `django.db.backends.postgresql` |
+| `DB_HOST` | Адрес сервера PostgreSQL |
+| `DB_PORT` | Порт сервера |
+| `DB_NAME` | Имя базы данных |
+| `DB_USER` | Имя пользователя с правом чтения базы |
+| `DB_PASSWORD` | Пароль этого пользователя |
 | `SECRET_KEY` | Секретный ключ Django |
 
 При запуске `settings.py` загружает переменные из `.env` с помощью `python-dotenv`. Не публикуйте файл с паролем и ключом.

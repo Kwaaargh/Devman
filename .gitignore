@@ -1,1 +1,17 @@
+# Git
 .gitattributes
+
+# Виртуальное окружение и настройки
+.venv/
+.env
+
+# Редактор
+.vscode/
+
+# Кеш и скомпилированные файлы Python
+__pycache__/
+*.py[cod]
+
+# Документация
+*.md
+!README.md

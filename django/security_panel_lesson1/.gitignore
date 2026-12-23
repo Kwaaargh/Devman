@@ -1,7 +1,0 @@
-.venv/
-.vscode/
-.gitattributes
-__pycache__/
-*.md
-!/README.md
-.env
