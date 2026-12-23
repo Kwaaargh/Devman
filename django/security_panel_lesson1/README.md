@@ -1,15 +1,29 @@
 # Пульт охраны банка
 
+## Как получить проект для тестирования
+
+Установите Git и откройте PowerShell. Команды ниже создадут папку `Devman-test` на рабочем столе. Если уже скачали репозиторий, переходите к [установке](#как-установить).
+
+```powershell
+cd ~/Desktop
+git clone --filter=blob:none --no-checkout https://github.com/Kwaaargh/Devman.git Devman-test
+cd Devman-test
+git sparse-checkout set --no-cone '/django/security_panel_lesson1/'
+git checkout
+```
+
+## Что делает скрипт
+
 Консольный скрипт подключается к базе PostgreSQL через Django ORM. Показывает, сколько пропусков зарегистрировано в банке и сколько из них активны.
 
 Скрипт также выводит часть списка владельцев и данные одного случайного пропуска — имя владельца, код, время последнего сохранения и статус. Он только читает данные.
 
 ## Как установить
 
-Проект проверен на Windows с Python 3.14. Откройте PowerShell и перейдите в папку `django\security_panel`, где лежит этот README.
+Проект проверен на Windows с Python 3.14. В том же окне PowerShell перейдите из корня репозитория в папку урока.
 
 ```powershell
-cd "[Путь_к_репозиторию]\django\security_panel"
+cd .\django\security_panel_lesson1
 ```
 
 Создайте виртуальное окружение, активируйте его и установите зависимости. Если папка `.venv` уже есть, пропустите первую команду.
@@ -55,6 +69,19 @@ python main.py
 
 ```text
 Количество пропусков: 100
+
+
+<QuerySet [<Passcard: User 01>, <Passcard: User 02>, <Passcard: User 03>, <Passcard: User 04>, <Passcard: User 05 (inactive)>, <Passcard: User 06>, <Passcard: User 07>, <Passcard: User 08>, <Passcard: User 09>, <Passcard: User 10>, <Passcard: User 11>, <Passcard: User 12>, <Passcard: User 13>, <Passcard: User 14 (inactive)>, <Passcard: User 15>, <Passcard: User 16>, <Passcard: User 17>, <Passcard: User 18>, <Passcard: User 19>, <Passcard: User 20>, '...(remaining elements truncated)...']>
+
+
+owner_name: User 12
+passcode: 00000000-0000-4000-8000-000000000000
+created_at: 2025-01-01 12:00:00+00:00
+is_active: True
+
+
+Всего пропусков: xxx
+Активных пропусков: xxx
 ```
 
 Отчёт показывает случайный пропуск, общее количество пропусков и количество активных пропусков.
