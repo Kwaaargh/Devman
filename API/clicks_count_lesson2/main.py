@@ -1,37 +1,44 @@
+from urllib.parse import urlparse
+
 import requests
+
+import constants
 import validators
 
-SHORTEN_LINK_URL = 'https://clc.li/api/url/add'
-CLICKS_URL = 'https://clc.li/api/urls?limit=2&page=1&order=date'
 
-def count_clicks(token, link):
+def count_clicks(headers, link) -> int | None:
 
-    headers = {
-        'Authorization': f'Bearer {token}',
-        'Content-Type': 'application/json'
-    }
+    params = {'short': link}
 
-    response = requests.get(CLICKS_URL, headers=headers, timeout=30)
-    response_body = validators.parse_clc_response(response)
+    try:
+        response = requests.get(
+            constants.CLICKS_URL,
+            headers=headers,
+            params=params,
+            timeout=constants.REQUEST_TIMEOUT,
+        )
 
-    if response_body:
-        urls = response_body.get('data',{}).get('urls',[])
-        for url in urls:
-            if url.get('shorturl', 0) == link:
-                clicks_count = url.get('clicks', 0)
-                return clicks_count
-        print('По введенному ключу авторизации такой адрес не найден')
+        response_body = validators.parse_clc_response(response)
 
-    else:
+        if response_body:
+            clicks_count = response_body.get('data', {}).get('clicks')
+            return clicks_count
+
+    except (requests.ConnectionError, requests.Timeout):
+        print(
+            f'Произошла ошибка подключения по адресу [{constants.CLICKS_URL}]'
+        )
         return
-    
+
+
 def user_choice() -> int:
     while True:
         try:
             choice = input(
                 '1. Узнать количество кликов по ссылке\n'
                 '2. Сократить ссылку\n'
-                '3. Выход\n\n'
+                '3. Проверить ссылку\n'
+                '0. Выход\n\n'
                 'Сделайте выбор: '
             )
             choice = int(choice)
@@ -39,75 +46,84 @@ def user_choice() -> int:
             print('Вам нужно ввести число')
             continue
 
-        if choice in range(1, 4):
+        if choice in range(4):
             return choice
-        else:
-            print('Такого варианта нет')
 
-def shorten_link(token, url):
+        print('Такого варианта нет')
 
-    if not validators.check_url(url):
-        return
 
-    headers = {
-        'Authorization': f'Bearer {token}',
-        'Content-Type': 'application/json'
-    }
+def shorten_link(headers, url) -> str | None:
 
-    payload = {
-        'url': url
-    }
+    payload = {'url': url}
 
     try:
         response = requests.post(
-            SHORTEN_LINK_URL, 
-            headers=headers, 
-            json=payload, 
-            timeout=30
+            constants.SHORTEN_LINK_URL,
+            headers=headers,
+            json=payload,
+            timeout=constants.REQUEST_TIMEOUT,
         )
 
         response_body = validators.parse_clc_response(response)
         if response_body is None:
             return
         short_url = response_body.get('shorturl')
-        if short_url is None:
+        if not short_url:
             print('Не удалось получить сокращённую ссылку от сервера')
             return
         return short_url
 
     except (requests.ConnectionError, requests.Timeout):
-        print(f"Произошла ошибка подключения по адресу [{SHORTEN_LINK_URL}]")
+        print(
+            'Произошла ошибка подключения по адресу '
+            f'[{constants.SHORTEN_LINK_URL}]'
+        )
         return
 
-def main():
+
+def is_bitlink(url, response) -> bool:
+    hostname = urlparse(url).hostname
+    return all([response.is_redirect, hostname == 'clc.li'])
+
+
+def main() -> None:
     choice = user_choice()
-    if choice == 3:
+    if choice == 0:
         return
 
     token = input('Введите API-ключ: ')
-    if not validators.validate_token(token):
+
+    headers = {
+        'Authorization': f'Bearer {token}',
+        'Content-Type': 'application/json',
+    }
+
+    if not validators.validate_token(headers):
         return
 
+    url = input('Введите ссылку (URL): ')
+    response = validators.check_url(url)
+    if response is None:
+        return
+
+    automatic = choice == 3
+    if automatic:
+        choice = 1 if is_bitlink(url, response) else 2
+
     if choice == 1:
-        url = input('Введите сокращенный адрес сайта: ')
-        if not validators.check_url(url):
-            return
-        else:
-            clicks = count_clicks(token, url)
-            if clicks is not None:
-                print(f'Количество кликов: {clicks}')
-            else:
-                return
+        clicks = count_clicks(headers, url)
+        if clicks is not None:
+            print(f'Количество кликов: {clicks}')
 
     elif choice == 2:
-        url = input('Введите адрес сайта для сокращения: ')
-        short_url = shorten_link(token, url)
+        short_url = shorten_link(headers, url)
         if short_url:
-            print(short_url)
+            if automatic:
+                prefix = 'Вы ввели полную ссылку и она была сокращена: '
+            else:
+                prefix = ''
+            print(f'{prefix}{short_url}')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
-
-
-
