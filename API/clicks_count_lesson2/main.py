@@ -1,12 +1,14 @@
+import os
 from urllib.parse import urlparse
 
 import requests
+from dotenv import load_dotenv
 
 import constants
 import validators
 
 
-def count_clicks(headers, link) -> int | None:
+def get_link_info(link, headers) -> dict | None:
 
     params = {'short': link}
 
@@ -17,18 +19,20 @@ def count_clicks(headers, link) -> int | None:
             params=params,
             timeout=constants.REQUEST_TIMEOUT,
         )
-
-        response_body = validators.parse_clc_response(response)
-
-        if response_body:
-            clicks_count = response_body.get('data', {}).get('clicks')
-            return clicks_count
+        return validators.parse_clc_response(response)
 
     except (requests.ConnectionError, requests.Timeout):
         print(
             f'Произошла ошибка подключения по адресу [{constants.CLICKS_URL}]'
         )
         return
+
+
+def count_clicks(response_body) -> int | None:
+
+    if response_body:
+        clicks_count = response_body.get('data', {}).get('clicks')
+        return clicks_count
 
 
 def user_choice() -> int:
@@ -81,17 +85,66 @@ def shorten_link(headers, url) -> str | None:
         return
 
 
-def is_bitlink(url, response) -> bool:
-    hostname = urlparse(url).hostname
-    return all([response.is_redirect, hostname == 'clc.li'])
+def is_bitlink(url, headers) -> tuple[bool | None, dict | None]:
+    if urlparse(url).hostname != 'clc.li':
+        return False, None
+
+    response_body = get_link_info(url, headers)
+    if response_body is None:
+        return None, None
+    short_url = response_body.get('details', {}).get('shorturl')
+    return bool(short_url), response_body
+
+
+def show_clicks(response_body) -> None:
+    clicks = count_clicks(response_body)
+    if clicks is not None:
+        print(f'Количество кликов: {clicks}')
+
+
+def handle_clicks(url, headers) -> None:
+    is_short, response_body = is_bitlink(url, headers)
+    if is_short is None:
+        return
+    if not is_short:
+        print('Нужна короткая ссылка для подсчета кликов')
+        return
+
+    show_clicks(response_body)
+
+
+def handle_shortening(url, headers, *, automatic=False) -> None:
+    short_url = shorten_link(headers, url)
+    if not short_url:
+        return
+
+    if automatic:
+        print(f'Вы ввели полную ссылку и она была сокращена: {short_url}')
+    else:
+        print(short_url)
+
+
+def handle_automatic(url, headers) -> None:
+    is_short, response_body = is_bitlink(url, headers)
+    if is_short is None:
+        return
+
+    if is_short:
+        show_clicks(response_body)
+    else:
+        handle_shortening(url, headers, automatic=True)
 
 
 def main() -> None:
+    load_dotenv()
     choice = user_choice()
     if choice == 0:
         return
 
-    token = input('Введите API-ключ: ')
+    token = os.getenv('TOKEN')
+    if not token:
+        print('Не указан API-ключ. Проверьте переменную TOKEN в файле .env.')
+        return
 
     headers = {
         'Authorization': f'Bearer {token}',
@@ -106,23 +159,12 @@ def main() -> None:
     if response is None:
         return
 
-    automatic = choice == 3
-    if automatic:
-        choice = 1 if is_bitlink(url, response) else 2
-
     if choice == 1:
-        clicks = count_clicks(headers, url)
-        if clicks is not None:
-            print(f'Количество кликов: {clicks}')
-
+        handle_clicks(url, headers)
     elif choice == 2:
-        short_url = shorten_link(headers, url)
-        if short_url:
-            if automatic:
-                prefix = 'Вы ввели полную ссылку и она была сокращена: '
-            else:
-                prefix = ''
-            print(f'{prefix}{short_url}')
+        handle_shortening(url, headers)
+    elif choice == 3:
+        handle_automatic(url, headers)
 
 
 if __name__ == '__main__':
